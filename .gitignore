@@ -1,0 +1,13 @@
+# Binaries
+server
+llm-bench
+llm-bench-*
+
+# Data
+data/*.db
+data/*.db-*
+
+# OS/editor
+.DS_Store
+.vscode/
+.idea/

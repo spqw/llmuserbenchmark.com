@@ -1,0 +1,41 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Build macOS binaries
+        run: |
+          mkdir -p dist
+          version="${GITHUB_REF_NAME#v}"
+          GOOS=darwin GOARCH=arm64 go build -ldflags "-X main.version=$version" -o dist/llm-bench-darwin-arm64 ./cli/main.go
+          GOOS=darwin GOARCH=amd64 go build -ldflags "-X main.version=$version" -o dist/llm-bench-darwin-amd64 ./cli/main.go
+          chmod +x dist/llm-bench-*
+
+      - name: SHA256 checksums
+        run: |
+          cd dist
+          sha256sum llm-bench-darwin-arm64 llm-bench-darwin-amd64 > checksums.txt
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/llm-bench-darwin-arm64
+            dist/llm-bench-darwin-amd64
+            dist/checksums.txt
+          generate_release_notes: true

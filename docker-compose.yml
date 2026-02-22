@@ -1,0 +1,14 @@
+services:
+  llmuserbenchmark:
+    build: .
+    image: llmuserbenchmark:latest
+    container_name: llmuserbenchmark
+    restart: unless-stopped
+    ports:
+      - "8082:80"
+    environment:
+      - API_PORT=3001
+      - DB_PATH=/data/bench.db
+      - SEED_ON_START=true
+    volumes:
+      - ./data:/data

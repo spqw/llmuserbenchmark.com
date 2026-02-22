@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LLM User Benchmark — Benchmark Your Local LLM</title>
+    <meta name="description" content="Download a free CLI tool to benchmark your local LLM. Compare tokens/sec, quality scores, and hardware performance with the community. Supports Ollama, llama.cpp, LM Studio.">
+    <meta name="keywords" content="LLM benchmark, local LLM, Ollama benchmark, llama.cpp speed test, LM Studio benchmark, tokens per second, AI benchmark tool, local AI performance">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://llmuserbenchmark.com/">
+
+    <meta property="og:title" content="LLM User Benchmark — Benchmark Your Local LLM">
+    <meta property="og:description" content="Free CLI tool to benchmark your local LLM. Compare tokens/sec, quality scores, and hardware with the community.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://llmuserbenchmark.com/">
+    <meta property="og:site_name" content="LLM User Benchmark">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="LLM User Benchmark — Benchmark Your Local LLM">
+    <meta name="twitter:description" content="Free CLI tool to benchmark your local LLM. Compare with the community.">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "LLM User Benchmark",
+      "operatingSystem": "macOS",
+      "applicationCategory": "DeveloperApplication",
+      "description": "CLI tool to benchmark local LLMs and compare with community results",
+      "url": "https://llmuserbenchmark.com",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+    }
+    </script>
+
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #0b0b11;
+            --bg-alt: #0f0f17;
+            --bg-card: #13131b;
+            --bg-card-hover: #1a1a25;
+            --bg-table-row: #16161f;
+            --bg-table-hover: #1e1e2a;
+            --text: #f0f0f5;
+            --text-2: #9a9ab0;
+            --text-3: #6b6b80;
+            --accent: #f6851f;
+            --accent-hover: #ff9a3e;
+            --accent-glow: rgba(246, 133, 31, 0.15);
+            --green: #34d399;
+            --red: #f87171;
+            --blue: #60a5fa;
+            --purple: #a78bfa;
+            --yellow: #eab308;
+            --border: #1e1e2e;
+        }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.7;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
+        section { padding: 60px 0; }
+        code, .mono { font-family: 'JetBrains Mono', monospace; }
+
+        /* Nav */
+        nav {
+            position: sticky; top: 0; z-index: 100;
+            background: rgba(11, 11, 17, 0.92);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            padding: 14px 0;
+        }
+        nav .container { display: flex; justify-content: space-between; align-items: center; }
+        nav .logo { font-weight: 800; font-size: 1.1rem; color: var(--text); text-decoration: none; }
+        nav .logo span { color: var(--accent); }
+        nav ul { list-style: none; display: flex; gap: 24px; }
+        nav ul li a { color: var(--text-2); text-decoration: none; font-size: 0.88rem; font-weight: 500; transition: color 0.2s; }
+        nav ul li a:hover { color: var(--accent); }
+
+        /* Hero */
+        .hero { padding: 90px 0 60px; text-align: center; }
+        .hero-badge {
+            display: inline-block;
+            background: rgba(246, 133, 31, 0.12);
+            color: var(--accent);
+            font-weight: 600; font-size: 0.8rem;
+            padding: 6px 16px; border-radius: 50px;
+            border: 1px solid rgba(246, 133, 31, 0.25);
+            margin-bottom: 22px;
+            letter-spacing: 0.5px; text-transform: uppercase;
+        }
+        .hero h1 {
+            font-size: clamp(2rem, 5vw, 3.2rem);
+            font-weight: 900; line-height: 1.12;
+            margin-bottom: 18px; letter-spacing: -0.02em;
+        }
+        .hero h1 .accent { color: var(--accent); }
+        .hero p { font-size: 1.12rem; color: var(--text-2); max-width: 620px; margin: 0 auto 28px; }
+        .hero-cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+        .btn {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 12px 28px; border-radius: 8px;
+            font-weight: 600; font-size: 0.95rem;
+            text-decoration: none; cursor: pointer; border: none;
+            transition: all 0.2s;
+        }
+        .btn-primary { background: var(--accent); color: #fff; }
+        .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); }
+        .btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+        .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+        /* Live stats */
+        .stats-bar {
+            display: flex; justify-content: center; gap: 40px; flex-wrap: wrap;
+            margin-top: 40px; padding-top: 30px;
+            border-top: 1px solid var(--border);
+        }
+        .stat-item { text-align: center; }
+        .stat-num { font-size: 1.8rem; font-weight: 800; color: var(--accent); }
+        .stat-label { font-size: 0.82rem; color: var(--text-2); margin-top: 2px; }
+
+        /* Section headers */
+        .section-label {
+            color: var(--accent); font-weight: 700; font-size: 0.8rem;
+            text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 8px;
+        }
+        h2 { font-size: clamp(1.5rem, 3.5vw, 2.2rem); font-weight: 800; margin-bottom: 10px; letter-spacing: -0.01em; }
+        .section-desc { color: var(--text-2); max-width: 600px; margin-bottom: 32px; }
+
+        /* Filter chips */
+        .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+        .chip {
+            padding: 6px 16px; border-radius: 50px;
+            font-size: 0.82rem; font-weight: 600;
+            background: var(--bg-card); border: 1px solid var(--border);
+            color: var(--text-2); cursor: pointer;
+            transition: all 0.2s;
+        }
+        .chip:hover, .chip.active { background: var(--accent-glow); border-color: var(--accent); color: var(--accent); }
+
+        /* Table */
+        .table-wrapper {
+            overflow-x: auto; border-radius: 12px;
+            border: 1px solid var(--border); background: var(--bg-card);
+        }
+        table { width: 100%; border-collapse: collapse; min-width: 900px; }
+        thead th {
+            text-align: left; padding: 14px 16px;
+            font-size: 0.76rem; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.8px;
+            color: var(--text-2); border-bottom: 1px solid var(--border);
+            cursor: pointer; user-select: none; white-space: nowrap;
+            transition: color 0.2s;
+        }
+        thead th:hover { color: var(--accent); }
+        thead th .sort-arrow { margin-left: 4px; font-size: 0.65rem; opacity: 0.4; }
+        thead th.sort-active .sort-arrow { opacity: 1; color: var(--accent); }
+        tbody tr { border-bottom: 1px solid rgba(42, 42, 58, 0.4); transition: background 0.15s; }
+        tbody tr:hover { background: var(--bg-table-hover); }
+        tbody tr:last-child { border-bottom: none; }
+        tbody td { padding: 12px 16px; font-size: 0.9rem; white-space: nowrap; }
+        .model-name { font-weight: 700; color: var(--text); }
+        .model-meta { color: var(--text-3); font-size: 0.78rem; }
+        .score { font-weight: 700; font-variant-numeric: tabular-nums; }
+        .score-high { color: var(--green); }
+        .score-mid { color: var(--accent); }
+        .score-low { color: var(--red); }
+        .speed-val { font-weight: 700; font-family: 'JetBrains Mono', monospace; font-size: 0.88rem; }
+        .rank-badge {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 26px; height: 26px; border-radius: 50%;
+            font-size: 0.72rem; font-weight: 800;
+        }
+        .rank-1 { background: rgba(246, 133, 31, 0.2); color: var(--accent); }
+        .rank-2 { background: rgba(167, 139, 250, 0.15); color: var(--purple); }
+        .rank-3 { background: rgba(96, 165, 250, 0.15); color: var(--blue); }
+        .rank-default { background: rgba(154, 154, 176, 0.1); color: var(--text-3); }
+        .hw-chip { font-size: 0.78rem; color: var(--text-3); }
+        .empty-state { text-align: center; padding: 60px 20px; color: var(--text-2); }
+
+        /* How it works */
+        .steps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+        .step-card {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 12px; padding: 32px 24px;
+            text-align: center; transition: border-color 0.2s;
+        }
+        .step-card:hover { border-color: var(--accent); }
+        .step-num {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 40px; height: 40px; border-radius: 50%;
+            background: var(--accent-glow); color: var(--accent);
+            font-weight: 800; font-size: 1.1rem; margin-bottom: 16px;
+        }
+        .step-card h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 8px; }
+        .step-card p { color: var(--text-2); font-size: 0.9rem; }
+
+        /* Download */
+        .download-box {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 14px; padding: 40px; text-align: center;
+            max-width: 600px; margin: 0 auto;
+        }
+        .download-box h3 { font-size: 1.3rem; margin-bottom: 12px; }
+        .download-box p { color: var(--text-2); margin-bottom: 24px; }
+        .install-cmd {
+            background: var(--bg); border: 1px solid var(--border);
+            border-radius: 8px; padding: 16px 20px;
+            font-family: 'JetBrains Mono', monospace; font-size: 0.88rem;
+            color: var(--green); margin-bottom: 16px;
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            cursor: pointer; transition: border-color 0.2s;
+        }
+        .install-cmd:hover { border-color: var(--accent); }
+        .install-cmd .copy-icon { color: var(--text-3); font-size: 0.75rem; flex-shrink: 0; }
+        .install-or { color: var(--text-3); font-size: 0.85rem; margin: 12px 0; }
+        .dl-links { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+        .dl-links a { font-size: 0.85rem; }
+
+        /* Duration tiers */
+        .tier-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+        .tier-card {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 10px; padding: 22px 18px;
+            text-align: center; transition: border-color 0.2s;
+        }
+        .tier-card:hover { border-color: var(--accent); }
+        .tier-time { font-size: 1.6rem; font-weight: 800; color: var(--accent); margin-bottom: 4px; }
+        .tier-tasks { font-size: 0.85rem; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+        .tier-desc { font-size: 0.78rem; color: var(--text-2); }
+
+        /* Privacy */
+        .privacy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
+        .privacy-card {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 10px; padding: 24px;
+        }
+        .privacy-card h4 { font-size: 0.95rem; font-weight: 700; margin-bottom: 6px; }
+        .privacy-card p { color: var(--text-2); font-size: 0.85rem; }
+        .privacy-tag {
+            display: inline-block; font-size: 0.72rem; font-weight: 700;
+            padding: 2px 8px; border-radius: 4px; margin-bottom: 10px;
+            text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .tag-green { background: rgba(52, 211, 153, 0.15); color: var(--green); }
+        .tag-blue { background: rgba(96, 165, 250, 0.15); color: var(--blue); }
+
+        /* FAQ */
+        .faq-list { max-width: 800px; }
+        .faq-item { border-bottom: 1px solid var(--border); }
+        .faq-question {
+            width: 100%; background: none; border: none;
+            color: var(--text); font-family: inherit;
+            font-size: 1rem; font-weight: 600;
+            text-align: left; padding: 20px 40px 20px 0;
+            cursor: pointer; position: relative; transition: color 0.2s;
+        }
+        .faq-question:hover { color: var(--accent); }
+        .faq-question::after {
+            content: '+'; position: absolute; right: 0; top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.3rem; font-weight: 300;
+            color: var(--text-3); transition: transform 0.3s, color 0.2s;
+        }
+        .faq-item.open .faq-question::after { content: '-'; color: var(--accent); }
+        .faq-answer { max-height: 0; overflow: hidden; transition: max-height 0.35s ease; }
+        .faq-item.open .faq-answer { max-height: 500px; padding-bottom: 20px; }
+        .faq-answer p { color: var(--text-2); line-height: 1.7; font-size: 0.92rem; }
+
+        /* Footer */
+        footer { border-top: 1px solid var(--border); padding: 36px 0; text-align: center; }
+        footer p { color: var(--text-2); font-size: 0.82rem; }
+        footer a { color: var(--accent); text-decoration: none; font-weight: 600; }
+        footer a:hover { text-decoration: underline; }
+        .footer-links { margin-top: 10px; display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; }
+        .footer-links a { color: var(--text-3); font-size: 0.8rem; font-weight: 500; }
+        .footer-links a:hover { color: var(--accent); }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            nav ul { gap: 14px; }
+            nav ul li a { font-size: 0.78rem; }
+            .hero { padding: 60px 0 40px; }
+            .stats-bar { gap: 20px; }
+            section { padding: 40px 0; }
+            .steps-grid { grid-template-columns: 1fr; }
+            .tier-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 480px) {
+            nav ul { display: none; }
+            .hero h1 { font-size: 1.7rem; }
+            .stats-bar { flex-direction: column; gap: 12px; }
+            .tier-grid { grid-template-columns: 1fr; }
+        }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3a3a4a; }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="container">
+            <a href="/" class="logo">LLM <span>User Benchmark</span></a>
+            <ul>
+                <li><a href="#leaderboard">Leaderboard</a></li>
+                <li><a href="#how-it-works">How It Works</a></li>
+                <li><a href="#download">Download</a></li>
+                <li><a href="#faq">FAQ</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <section class="hero">
+        <div class="container">
+            <div class="hero-badge">Free &amp; Open Source</div>
+            <h1>Benchmark Your <span class="accent">Local LLM</span></h1>
+            <p>Run standardized benchmarks on your local models. See how your hardware and model stack up against the community. Privacy-first: you decide what to share.</p>
+            <div class="hero-cta">
+                <a href="#download" class="btn btn-primary">Download CLI Tool</a>
+                <a href="#leaderboard" class="btn btn-ghost">View Leaderboard</a>
+            </div>
+            <div class="stats-bar">
+                <div class="stat-item">
+                    <div class="stat-num" id="stat-benchmarks">--</div>
+                    <div class="stat-label">Benchmarks Run</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-num" id="stat-models">--</div>
+                    <div class="stat-label">Models Tested</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-num" id="stat-avg-tps">--</div>
+                    <div class="stat-label">Avg Tokens/sec</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-num" id="stat-avg-score">--</div>
+                    <div class="stat-label">Avg Quality Score</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Leaderboard -->
+    <section id="leaderboard">
+        <div class="container">
+            <div class="section-label">Community Leaderboard</div>
+            <h2>Local LLM Rankings</h2>
+            <p class="section-desc">Real benchmark results from real hardware. Click any column to sort. Filter by model family.</p>
+
+            <div class="filter-bar" id="filter-bar">
+                <button class="chip active" data-family="">All</button>
+            </div>
+
+            <div class="table-wrapper">
+                <table id="leaderboard-table">
+                    <thead>
+                        <tr>
+                            <th data-col="rank"># <span class="sort-arrow">&#9650;</span></th>
+                            <th data-col="model_name">Model <span class="sort-arrow">&#9650;</span></th>
+                            <th data-col="avg_tokens_per_sec">Tok/s <span class="sort-arrow">&#9650;</span></th>
+                            <th data-col="avg_ttft_ms">TTFT <span class="sort-arrow">&#9650;</span></th>
+                            <th data-col="score_math">Math <span class="sort-arrow">&#9650;</span></th>
+                            <th data-col="score_coding">Code <span class="sort-arrow">&#9650;</span></th>
+                            <th data-col="score_reasoning">Reason <span class="sort-arrow">&#9650;</span></th>
+                            <th data-col="score_instruction">Instr <span class="sort-arrow">&#9650;</span></th>
+                            <th data-col="score_overall">Overall <span class="sort-arrow">&#9650;</span></th>
+                            <th>Hardware</th>
+                            <th data-col="duration_tier">Tier <span class="sort-arrow">&#9650;</span></th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body">
+                        <tr><td colspan="11" class="empty-state">Loading leaderboard...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- How It Works -->
+    <section id="how-it-works" style="background: var(--bg-alt);">
+        <div class="container">
+            <div class="section-label">How It Works</div>
+            <h2>Three Steps to Benchmark</h2>
+            <p class="section-desc">Get started in under a minute.</p>
+            <div class="steps-grid">
+                <div class="step-card">
+                    <div class="step-num">1</div>
+                    <h3>Install</h3>
+                    <p>Install the CLI with Homebrew or download the binary. One command, no dependencies.</p>
+                </div>
+                <div class="step-card">
+                    <div class="step-num">2</div>
+                    <h3>Run</h3>
+                    <p>Choose a duration (1 min to 8 hours). The tool auto-detects your LLM server and runs standardized tests.</p>
+                </div>
+                <div class="step-card">
+                    <div class="step-num">3</div>
+                    <h3>Compare</h3>
+                    <p>See your results instantly. Optionally share to the community leaderboard. You control what data is shared.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Download -->
+    <section id="download">
+        <div class="container">
+            <div class="section-label">Get Started</div>
+            <h2>Download the CLI Tool</h2>
+            <p class="section-desc">Available for macOS (Apple Silicon + Intel). Requires a local LLM server running.</p>
+
+            <div class="download-box">
+                <h3>Install on macOS</h3>
+                <p>Use Homebrew, one-line installer, or direct app download.</p>
+                <div class="install-cmd" onclick="copyInstall(this)">
+                    <span>brew install spqw/tap/llm-bench</span>
+                    <span class="copy-icon">COPY</span>
+                </div>
+                <div class="install-cmd" onclick="copyInstall(this)">
+                    <span>curl -fsSL https://llmuserbenchmark.com/install.sh | bash</span>
+                    <span class="copy-icon">COPY</span>
+                </div>
+                <div class="install-or">or download directly</div>
+                <div class="dl-links">
+                    <a href="https://github.com/spqw/llmuserbenchmark.com/releases/latest/download/llm-bench-darwin-arm64" class="btn btn-ghost" style="font-size:0.85rem; padding: 8px 18px;">Apple Silicon (arm64)</a>
+                    <a href="https://github.com/spqw/llmuserbenchmark.com/releases/latest/download/llm-bench-darwin-amd64" class="btn btn-ghost" style="font-size:0.85rem; padding: 8px 18px;">Intel (amd64)</a>
+                </div>
+                <p style="margin-top: 20px; font-size: 0.82rem; color: var(--text-3);">
+                    Then run: <code style="color: var(--green);">llm-bench --duration 5m</code>
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Duration Tiers -->
+    <section style="background: var(--bg-alt);">
+        <div class="container">
+            <div class="section-label">Choose Your Duration</div>
+            <h2>Benchmark Tiers</h2>
+            <p class="section-desc">Longer runs test more tasks and give more accurate scores.</p>
+            <div class="tier-grid">
+                <div class="tier-card">
+                    <div class="tier-time">1m</div>
+                    <div class="tier-tasks">~8 tasks</div>
+                    <div class="tier-desc">Speed only. Tokens/sec and TTFT.</div>
+                </div>
+                <div class="tier-card" style="border-color: var(--accent);">
+                    <div class="tier-time">5m</div>
+                    <div class="tier-tasks">~25 tasks</div>
+                    <div class="tier-desc">Speed + basic quality. Most popular.</div>
+                </div>
+                <div class="tier-card">
+                    <div class="tier-time">15m</div>
+                    <div class="tier-tasks">~60 tasks</div>
+                    <div class="tier-desc">Full suite. Math, code, reasoning.</div>
+                </div>
+                <div class="tier-card">
+                    <div class="tier-time">1h</div>
+                    <div class="tier-tasks">~200 tasks</div>
+                    <div class="tier-desc">Extended. Harder problems.</div>
+                </div>
+                <div class="tier-card">
+                    <div class="tier-time">8h</div>
+                    <div class="tier-tasks">~800 tasks</div>
+                    <div class="tier-desc">Comprehensive stress test.</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Privacy -->
+    <section id="privacy">
+        <div class="container">
+            <div class="section-label">Your Data, Your Rules</div>
+            <h2>Privacy First</h2>
+            <p class="section-desc">We believe benchmarks should be transparent and privacy-respecting.</p>
+            <div class="privacy-grid">
+                <div class="privacy-card">
+                    <span class="privacy-tag tag-green">Default</span>
+                    <h4>No Account Required</h4>
+                    <p>Run benchmarks without signing up. Results can be submitted anonymously. No tracking, no cookies.</p>
+                </div>
+                <div class="privacy-card">
+                    <span class="privacy-tag tag-green">Opt-in</span>
+                    <h4>You Choose What to Share</h4>
+                    <p>After each run, you decide: share results publicly, include hardware info, or keep everything private.</p>
+                </div>
+                <div class="privacy-card">
+                    <span class="privacy-tag tag-blue">Transparent</span>
+                    <h4>Open Source</h4>
+                    <p>The CLI tool and benchmark tasks are fully open source. Inspect exactly what data is collected.</p>
+                </div>
+                <div class="privacy-card">
+                    <span class="privacy-tag tag-blue">Local First</span>
+                    <h4>Runs on Your Machine</h4>
+                    <p>All benchmarks run locally. Your model weights and prompts never leave your computer.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Compatible Runtimes -->
+    <section style="background: var(--bg-alt);">
+        <div class="container" style="text-align: center;">
+            <div class="section-label">Compatible With</div>
+            <h2>Supported LLM Runtimes</h2>
+            <p class="section-desc" style="margin: 0 auto 32px;">Auto-detected when you run the benchmark.</p>
+            <div style="display: flex; justify-content: center; gap: 40px; flex-wrap: wrap;">
+                <div style="text-align: center;">
+                    <div style="font-size: 2rem; margin-bottom: 6px;">&#x1F999;</div>
+                    <div style="font-weight: 700;">Ollama</div>
+                    <div style="font-size: 0.8rem; color: var(--text-3);">localhost:11434</div>
+                </div>
+                <div style="text-align: center;">
+                    <div style="font-size: 2rem; margin-bottom: 6px;">&#x1F4BB;</div>
+                    <div style="font-weight: 700;">llama.cpp</div>
+                    <div style="font-size: 0.8rem; color: var(--text-3);">localhost:8080</div>
+                </div>
+                <div style="text-align: center;">
+                    <div style="font-size: 2rem; margin-bottom: 6px;">&#x1F4A1;</div>
+                    <div style="font-weight: 700;">LM Studio</div>
+                    <div style="font-size: 0.8rem; color: var(--text-3);">localhost:1234</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq">
+        <div class="container">
+            <div class="section-label">FAQ</div>
+            <h2>Frequently Asked Questions</h2>
+            <div class="faq-list">
+                <div class="faq-item">
+                    <button class="faq-question">What models can I benchmark?</button>
+                    <div class="faq-answer">
+                        <p>Any model that runs locally via Ollama, llama.cpp, or LM Studio. This includes Llama, Mistral, Phi, Gemma, Qwen, DeepSeek, and any other GGUF or safetensors model. The tool auto-detects your server and lists available models.</p>
+                    </div>
+                </div>
+                <div class="faq-item">
+                    <button class="faq-question">What does the benchmark actually test?</button>
+                    <div class="faq-answer">
+                        <p>Four categories: Math (arithmetic, algebra, word problems), Coding (Python/JS function generation), Reasoning (logic puzzles, syllogisms), and Instruction Following (format compliance, exact outputs). Each task has deterministic evaluation. Speed metrics include tokens/sec and time to first token.</p>
+                    </div>
+                </div>
+                <div class="faq-item">
+                    <button class="faq-question">Is my data private?</button>
+                    <div class="faq-answer">
+                        <p>Yes. All benchmarks run locally on your machine. After a run completes, you choose whether to share results to the leaderboard. Hardware info (chip, RAM) is a separate opt-in. You can run with <code>--no-upload</code> to keep everything local. No accounts, no tracking.</p>
+                    </div>
+                </div>
+                <div class="faq-item">
+                    <button class="faq-question">Which duration should I choose?</button>
+                    <div class="faq-answer">
+                        <p>Start with 5 minutes for a quick overview covering speed and basic quality. Use 15 minutes for the full benchmark suite. The 1 minute tier only tests raw speed. Longer tiers (1h, 8h) include progressively harder tasks for a more thorough evaluation.</p>
+                    </div>
+                </div>
+                <div class="faq-item">
+                    <button class="faq-question">How are quality scores calculated?</button>
+                    <div class="faq-answer">
+                        <p>Each task has a deterministic evaluator: math problems check for exact numeric answers, coding tasks verify key patterns and structure, reasoning checks for correct conclusions, instruction tasks verify format compliance. Scores are 0-100 per task, averaged per category. Overall is a weighted average (Coding 30%, Math 25%, Reasoning 25%, Instruction 20%).</p>
+                    </div>
+                </div>
+                <div class="faq-item">
+                    <button class="faq-question">Does it work on Linux or Windows?</button>
+                    <div class="faq-answer">
+                        <p>Currently macOS only (Apple Silicon and Intel). Linux support is planned. The CLI communicates with your LLM server via standard HTTP APIs, so cross-platform support is straightforward to add.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <p>LLM User Benchmark is an open source project by <a href="https://agents-skills.com">agents-skills.com</a></p>
+            <div class="footer-links">
+                <a href="#leaderboard">Leaderboard</a>
+                <a href="#how-it-works">How It Works</a>
+                <a href="#download">Download</a>
+                <a href="#privacy">Privacy</a>
+                <a href="#faq">FAQ</a>
+                <a href="https://github.com/spqw/llmuserbenchmark.com">GitHub</a>
+            </div>
+            <p style="margin-top: 14px; font-size: 0.75rem;">&copy; 2026 llmuserbenchmark.com. Open source. Not affiliated with any AI provider.</p>
+        </div>
+    </footer>
+
+    <script>
+        const API_BASE = '/api';
+        let leaderboardData = [];
+        let currentSort = 'score_overall';
+        let sortDir = -1; // -1 = desc
+        let currentFamily = '';
+
+        // ── Fetch stats ──
+        async function loadStats() {
+            try {
+                const res = await fetch(API_BASE + '/stats');
+                const data = await res.json();
+                document.getElementById('stat-benchmarks').textContent = data.total_benchmarks.toLocaleString();
+                document.getElementById('stat-models').textContent = data.unique_models;
+                document.getElementById('stat-avg-tps').textContent = data.avg_tokens_per_sec.toFixed(1);
+                document.getElementById('stat-avg-score').textContent = data.avg_overall_score.toFixed(1);
+            } catch (e) {
+                console.error('Failed to load stats:', e);
+            }
+        }
+
+        // ── Fetch families for filter chips ──
+        async function loadFamilies() {
+            try {
+                const res = await fetch(API_BASE + '/families');
+                const families = await res.json();
+                const bar = document.getElementById('filter-bar');
+                families.forEach(f => {
+                    const btn = document.createElement('button');
+                    btn.className = 'chip';
+                    btn.dataset.family = f.name;
+                    btn.textContent = f.name + ' (' + f.count + ')';
+                    btn.addEventListener('click', () => {
+                        document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+                        btn.classList.add('active');
+                        currentFamily = f.name;
+                        loadLeaderboard();
+                    });
+                    bar.appendChild(btn);
+                });
+                // "All" chip handler
+                bar.querySelector('[data-family=""]').addEventListener('click', function() {
+                    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+                    this.classList.add('active');
+                    currentFamily = '';
+                    loadLeaderboard();
+                });
+            } catch (e) {
+                console.error('Failed to load families:', e);
+            }
+        }
+
+        // ── Fetch leaderboard ──
+        async function loadLeaderboard() {
+            try {
+                let url = API_BASE + '/leaderboard?limit=50&sort=' + getSortKey();
+                if (currentFamily) url += '&family=' + encodeURIComponent(currentFamily);
+                const res = await fetch(url);
+                leaderboardData = await res.json();
+                renderTable();
+            } catch (e) {
+                console.error('Failed to load leaderboard:', e);
+                document.getElementById('table-body').innerHTML =
+                    '<tr><td colspan="11" class="empty-state">Failed to load leaderboard. Please try again.</td></tr>';
+            }
+        }
+
+        function getSortKey() {
+            const map = {
+                'score_overall': 'overall',
+                'avg_tokens_per_sec': 'speed',
+                'avg_ttft_ms': 'ttft',
+                'score_math': 'math',
+                'score_coding': 'coding',
+                'score_reasoning': 'reasoning',
+                'duration_tier': 'duration',
+            };
+            return map[currentSort] || 'overall';
+        }
+
+        function getScoreClass(score) {
+            if (score >= 75) return 'score-high';
+            if (score >= 50) return 'score-mid';
+            return 'score-low';
+        }
+
+        function getRankClass(rank) {
+            if (rank === 1) return 'rank-1';
+            if (rank === 2) return 'rank-2';
+            if (rank === 3) return 'rank-3';
+            return 'rank-default';
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('table-body');
+            if (!leaderboardData || leaderboardData.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="11" class="empty-state">No benchmark results yet. Be the first to submit!</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = leaderboardData.map((e, i) => {
+                const rank = e.rank || (i + 1);
+                const modelMeta = [e.model_params, e.quantization].filter(Boolean).join(' ');
+                const hw = e.hardware_chip || '-';
+                return `<tr>
+                    <td><span class="rank-badge ${getRankClass(rank)}">${rank}</span></td>
+                    <td>
+                        <div class="model-name">${esc(e.model_name)}</div>
+                        ${modelMeta ? `<div class="model-meta">${esc(modelMeta)}</div>` : ''}
+                    </td>
+                    <td class="speed-val">${e.avg_tokens_per_sec.toFixed(1)}</td>
+                    <td class="speed-val" style="color: var(--text-2)">${e.avg_ttft_ms.toFixed(0)}ms</td>
+                    <td class="score ${getScoreClass(e.score_math)}">${e.score_math.toFixed(1)}</td>
+                    <td class="score ${getScoreClass(e.score_coding)}">${e.score_coding.toFixed(1)}</td>
+                    <td class="score ${getScoreClass(e.score_reasoning)}">${e.score_reasoning.toFixed(1)}</td>
+                    <td class="score ${getScoreClass(e.score_instruction)}">${e.score_instruction.toFixed(1)}</td>
+                    <td class="score ${getScoreClass(e.score_overall)}" style="font-weight:800; font-size:1rem;">${e.score_overall.toFixed(1)}</td>
+                    <td class="hw-chip">${esc(hw)}</td>
+                    <td><span style="font-size:0.78rem; color:var(--text-3)">${esc(e.duration_tier)}</span></td>
+                </tr>`;
+            }).join('');
+        }
+
+        function esc(str) {
+            const d = document.createElement('div');
+            d.textContent = str || '';
+            return d.innerHTML;
+        }
+
+        // ── Table sorting ──
+        document.querySelectorAll('#leaderboard-table thead th[data-col]').forEach(th => {
+            th.addEventListener('click', () => {
+                const col = th.dataset.col;
+                if (col === 'rank') return;
+                if (currentSort === col) {
+                    sortDir *= -1;
+                } else {
+                    currentSort = col;
+                    sortDir = col === 'model_name' ? 1 : -1;
+                }
+                document.querySelectorAll('#leaderboard-table thead th').forEach(h => h.classList.remove('sort-active'));
+                th.classList.add('sort-active');
+                const arrow = th.querySelector('.sort-arrow');
+                if (arrow) arrow.innerHTML = sortDir === 1 ? '&#9650;' : '&#9660;';
+                loadLeaderboard();
+            });
+        });
+
+        // ── FAQ accordion ──
+        document.querySelectorAll('.faq-question').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const item = btn.parentElement;
+                const isOpen = item.classList.contains('open');
+                document.querySelectorAll('.faq-item').forEach(i => i.classList.remove('open'));
+                if (!isOpen) item.classList.add('open');
+            });
+        });
+
+        // ── Copy install command ──
+        function copyInstall(el) {
+            const text = el.querySelector('span:first-child').textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                const icon = el.querySelector('.copy-icon');
+                icon.textContent = 'COPIED!';
+                icon.style.color = 'var(--green)';
+                setTimeout(() => { icon.textContent = 'COPY'; icon.style.color = ''; }, 2000);
+            });
+        }
+
+        // ── Init ──
+        loadStats();
+        loadFamilies();
+        loadLeaderboard();
+        // Refresh every 60s
+        setInterval(() => { loadStats(); loadLeaderboard(); }, 60000);
+    </script>
+</body>
+</html>
