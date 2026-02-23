@@ -69,6 +69,40 @@ type Stats struct {
 	LastUpdated     string  `json:"last_updated"`
 }
 
+type ResultDetail struct {
+	ID               string  `json:"id"`
+	SubmittedAt      string  `json:"submitted_at"`
+	ModelName        string  `json:"model_name"`
+	ModelFamily      string  `json:"model_family"`
+	ModelParams      string  `json:"model_params"`
+	Quantization     string  `json:"quantization"`
+	DurationTier     string  `json:"duration_tier"`
+	TasksCompleted   int     `json:"tasks_completed"`
+	AvgTokensPerSec  float64 `json:"avg_tokens_per_sec"`
+	AvgTTFTMs        float64 `json:"avg_ttft_ms"`
+	ScoreMath        float64 `json:"score_math"`
+	ScoreCoding      float64 `json:"score_coding"`
+	ScoreReasoning   float64 `json:"score_reasoning"`
+	ScoreInstruction float64 `json:"score_instruction"`
+	ScoreOverall     float64 `json:"score_overall"`
+	HardwareChip     *string `json:"hardware_chip,omitempty"`
+	HardwareRAMGB    *int    `json:"hardware_ram_gb,omitempty"`
+	Runtime          *string `json:"runtime,omitempty"`
+	Rank             int     `json:"rank"`
+	Percentile       float64 `json:"percentile"`
+}
+
+type ActivityEntry struct {
+	ID              string  `json:"id"`
+	ModelName       string  `json:"model_name"`
+	ModelFamily     string  `json:"model_family"`
+	ScoreOverall    float64 `json:"score_overall"`
+	AvgTokensPerSec float64 `json:"avg_tokens_per_sec"`
+	HardwareChip    *string `json:"hardware_chip,omitempty"`
+	DurationTier    string  `json:"duration_tier"`
+	SubmittedAt     string  `json:"submitted_at"`
+}
+
 func boolEnv(name string) bool {
 	v := strings.ToLower(strings.TrimSpace(os.Getenv(name)))
 	return v == "1" || v == "true" || v == "yes"
@@ -149,29 +183,42 @@ func seedSyntheticDataIfEmpty() {
 		TTFT   float64
 		Score  float64
 		Tier   string
+		RT     string
 	}
 
 	seed := []seedEntry{
-		{"llama3.3:8b-q4_K_M", "llama3.3", "8B", "Q4_K_M", "Apple M1", 16, 33.2, 490, 66.4, "5m"},
-		{"llama3.3:8b-q8_0", "llama3.3", "8B", "Q8_0", "Apple M3 Max", 64, 41.8, 360, 74.3, "15m"},
-		{"llama3.3:70b-q4_K_M", "llama3.3", "70B", "Q4_K_M", "Apple M4 Max", 128, 9.4, 1320, 82.1, "1h"},
-		{"mistral:7b-instruct-q4_K_M", "mistral", "7B", "Q4_K_M", "Apple M2 Pro", 32, 37.1, 430, 68.5, "15m"},
-		{"mixtral:8x7b-q4_K_M", "mixtral", "8x7B", "Q4_K_M", "Apple M3 Max", 64, 18.7, 930, 79.2, "1h"},
-		{"phi-3:3.8b-q4_K_M", "phi-3", "3.8B", "Q4_K_M", "Apple M2", 24, 52.0, 290, 58.6, "5m"},
-		{"phi-3:14b-q4_K_M", "phi-3", "14B", "Q4_K_M", "Apple M3 Pro", 36, 27.3, 620, 71.3, "15m"},
-		{"gemma2:9b-q4_K_M", "gemma2", "9B", "Q4_K_M", "Apple M2 Max", 64, 31.9, 520, 69.4, "15m"},
-		{"gemma2:27b-q5_K_M", "gemma2", "27B", "Q5_K_M", "Apple M4 Pro", 48, 16.5, 860, 75.8, "1h"},
-		{"qwen2.5:7b-q4_K_M", "qwen2.5", "7B", "Q4_K_M", "Apple M1 Pro", 32, 35.7, 470, 67.9, "5m"},
-		{"qwen2.5:72b-q4_K_M", "qwen2.5", "72B", "Q4_K_M", "Apple M4 Max", 128, 8.1, 1410, 84.4, "1h"},
-		{"deepseek-r1:8b-q4_K_M", "deepseek-r1", "8B", "Q4_K_M", "Apple M3", 24, 29.4, 540, 72.8, "15m"},
-		{"deepseek-r1:32b-q4_K_M", "deepseek-r1", "32B", "Q4_K_M", "Apple M3 Ultra", 192, 12.6, 1010, 86.0, "1h"},
-		{"llama3.2:3b-q4_K_M", "llama3.2", "3B", "Q4_K_M", "Apple M1", 8, 59.8, 210, 52.4, "5m"},
-		{"llama3.2:1b-q4_K_M", "llama3.2", "1B", "Q4_K_M", "Apple M1", 8, 88.1, 130, 43.2, "1m"},
-		{"mistral-nemo:12b-q4_K_M", "mistral", "12B", "Q4_K_M", "Apple M2 Pro", 32, 25.0, 610, 70.2, "15m"},
-		{"qwen2.5-coder:14b-q4_K_M", "qwen2.5", "14B", "Q4_K_M", "Apple M3 Pro", 36, 21.8, 700, 78.1, "15m"},
-		{"gemma2:2b-q4_K_M", "gemma2", "2B", "Q4_K_M", "Apple M2", 16, 73.4, 170, 47.5, "1m"},
-		{"phi-4-mini:q4_K_M", "phi-4", "14B", "Q4_K_M", "Apple M4", 32, 28.4, 640, 73.0, "15m"},
-		{"llama3.1:8b-q5_K_M", "llama3.1", "8B", "Q5_K_M", "Apple M2 Max", 64, 35.3, 460, 71.7, "15m"},
+		{"llama3.3:8b-q4_K_M", "llama3.3", "8B", "Q4_K_M", "Apple M1", 16, 33.2, 490, 66.4, "5m", "ollama"},
+		{"llama3.3:8b-q8_0", "llama3.3", "8B", "Q8_0", "Apple M3 Max", 64, 41.8, 360, 74.3, "15m", "ollama"},
+		{"llama3.3:70b-q4_K_M", "llama3.3", "70B", "Q4_K_M", "Apple M4 Max", 128, 9.4, 1320, 82.1, "1h", "ollama"},
+		{"mistral:7b-instruct-q4_K_M", "mistral", "7B", "Q4_K_M", "Apple M2 Pro", 32, 37.1, 430, 68.5, "15m", "ollama"},
+		{"mixtral:8x7b-q4_K_M", "mixtral", "8x7B", "Q4_K_M", "Apple M3 Max", 64, 18.7, 930, 79.2, "1h", "ollama"},
+		{"phi-3:3.8b-q4_K_M", "phi-3", "3.8B", "Q4_K_M", "Apple M2", 24, 52.0, 290, 58.6, "5m", "ollama"},
+		{"phi-3:14b-q4_K_M", "phi-3", "14B", "Q4_K_M", "Apple M3 Pro", 36, 27.3, 620, 71.3, "15m", "ollama"},
+		{"gemma2:9b-q4_K_M", "gemma2", "9B", "Q4_K_M", "Apple M2 Max", 64, 31.9, 520, 69.4, "15m", "ollama"},
+		{"gemma2:27b-q5_K_M", "gemma2", "27B", "Q5_K_M", "Apple M4 Pro", 48, 16.5, 860, 75.8, "1h", "ollama"},
+		{"qwen2.5:7b-q4_K_M", "qwen2.5", "7B", "Q4_K_M", "Apple M1 Pro", 32, 35.7, 470, 67.9, "5m", "ollama"},
+		{"qwen2.5:72b-q4_K_M", "qwen2.5", "72B", "Q4_K_M", "Apple M4 Max", 128, 8.1, 1410, 84.4, "1h", "ollama"},
+		{"deepseek-r1:8b-q4_K_M", "deepseek-r1", "8B", "Q4_K_M", "Apple M3", 24, 29.4, 540, 72.8, "15m", "ollama"},
+		{"deepseek-r1:32b-q4_K_M", "deepseek-r1", "32B", "Q4_K_M", "Apple M3 Ultra", 192, 12.6, 1010, 86.0, "1h", "ollama"},
+		{"llama3.2:3b-q4_K_M", "llama3.2", "3B", "Q4_K_M", "Apple M1", 8, 59.8, 210, 52.4, "5m", "ollama"},
+		{"llama3.2:1b-q4_K_M", "llama3.2", "1B", "Q4_K_M", "Apple M1", 8, 88.1, 130, 43.2, "1m", "ollama"},
+		{"mistral-nemo:12b-q4_K_M", "mistral", "12B", "Q4_K_M", "Apple M2 Pro", 32, 25.0, 610, 70.2, "15m", "ollama"},
+		{"qwen2.5-coder:14b-q4_K_M", "qwen2.5", "14B", "Q4_K_M", "Apple M3 Pro", 36, 21.8, 700, 78.1, "15m", "ollama"},
+		{"gemma2:2b-q4_K_M", "gemma2", "2B", "Q4_K_M", "Apple M2", 16, 73.4, 170, 47.5, "1m", "ollama"},
+		{"phi-4-mini:q4_K_M", "phi-4", "14B", "Q4_K_M", "Apple M4", 32, 28.4, 640, 73.0, "15m", "ollama"},
+		{"llama3.1:8b-q5_K_M", "llama3.1", "8B", "Q5_K_M", "Apple M2 Max", 64, 35.3, 460, 71.7, "15m", "ollama"},
+		// Duplicate models on different hardware for realism
+		{"llama3.3:8b-q4_K_M", "llama3.3", "8B", "Q4_K_M", "Apple M2", 16, 38.5, 420, 67.1, "5m", "ollama"},
+		{"llama3.3:8b-q4_K_M", "llama3.3", "8B", "Q4_K_M", "Apple M4 Pro", 48, 55.2, 280, 68.9, "15m", "ollama"},
+		{"mistral:7b-instruct-q4_K_M", "mistral", "7B", "Q4_K_M", "Apple M1 Pro", 16, 30.6, 510, 66.2, "5m", "ollama"},
+		{"deepseek-r1:8b-q4_K_M", "deepseek-r1", "8B", "Q4_K_M", "Apple M4", 32, 42.1, 380, 74.5, "15m", "ollama"},
+		{"qwen2.5:7b-q4_K_M", "qwen2.5", "7B", "Q4_K_M", "Apple M3", 24, 40.3, 410, 69.8, "15m", "ollama"},
+		// Linux entries
+		{"llama3.3:8b-q4_K_M", "llama3.3", "8B", "Q4_K_M", "AMD Ryzen 9 7950X", 64, 28.7, 620, 66.8, "15m", "llama.cpp"},
+		{"llama3.3:70b-q4_K_M", "llama3.3", "70B", "Q4_K_M", "NVIDIA RTX 4090", 64, 22.1, 890, 83.4, "1h", "llama.cpp"},
+		{"deepseek-r1:32b-q4_K_M", "deepseek-r1", "32B", "Q4_K_M", "NVIDIA RTX 4090", 64, 18.4, 760, 85.2, "1h", "llama.cpp"},
+		{"mistral:7b-instruct-q4_K_M", "mistral", "7B", "Q4_K_M", "AMD Ryzen 7 5800X", 32, 31.2, 480, 67.4, "15m", "llama.cpp"},
+		{"phi-3:14b-q4_K_M", "phi-3", "14B", "Q4_K_M", "NVIDIA RTX 3080", 32, 24.8, 650, 70.8, "15m", "llama.cpp"},
 	}
 
 	insertSQL := `
@@ -186,19 +233,20 @@ func seedSyntheticDataIfEmpty() {
 	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
 	for i, s := range seed {
 		id := fmt.Sprintf("seed-%03d", i+1)
-		minsAgo := -(i*17 + rng.Intn(30))
-		math := clampScore(s.Score + float64(rng.Intn(11)-5))
-		coding := clampScore(s.Score + float64(rng.Intn(11)-5))
-		reasoning := clampScore(s.Score + float64(rng.Intn(11)-5))
-		instruction := clampScore(s.Score + float64(rng.Intn(11)-5))
+		// Spread timestamps over last 7 days for realism
+		hoursAgo := -(i*5 + rng.Intn(24))
+		math := clampScore(s.Score + float64(rng.Intn(13)-6))
+		coding := clampScore(s.Score + float64(rng.Intn(13)-6))
+		reasoning := clampScore(s.Score + float64(rng.Intn(13)-6))
+		instruction := clampScore(s.Score + float64(rng.Intn(13)-6))
 		overall := (math*0.25 + coding*0.30 + reasoning*0.25 + instruction*0.20)
 		tasks := map[string]int{"1m": 8, "5m": 25, "15m": 60, "1h": 200, "8h": 800}[s.Tier]
 
 		if _, err := db.Exec(insertSQL,
-			id, fmt.Sprintf("%d minutes", minsAgo), s.Model, s.Family, s.Params, s.Quant,
+			id, fmt.Sprintf("%d hours", hoursAgo), s.Model, s.Family, s.Params, s.Quant,
 			s.Tier, tasks, s.TPS, s.TTFT,
 			math, coding, reasoning, instruction, overall,
-			s.Chip, s.RAM, "ollama",
+			s.Chip, s.RAM, s.RT,
 		); err != nil {
 			log.Printf("seed insert failed for %s: %v", s.Model, err)
 		}
@@ -276,9 +324,6 @@ func handleSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 
 	shareResults := result.ShareResults
-	if !result.ShareResults {
-		shareResults = false
-	}
 
 	var hwChip, osVer, runtime sql.NullString
 	var hwRAM, hwVRAM sql.NullInt64
@@ -321,7 +366,29 @@ func handleSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	jsonResponse(w, map[string]string{"status": "ok", "id": result.ID}, http.StatusCreated)
+	// Compute rank for the submitted result
+	rank := 0
+	_ = db.QueryRow(`
+		SELECT COUNT(*) + 1 FROM results
+		WHERE share_results = 1 AND score_overall > ?
+	`, result.ScoreOverall).Scan(&rank)
+
+	total := 0
+	_ = db.QueryRow(`SELECT COUNT(*) FROM results WHERE share_results = 1`).Scan(&total)
+
+	percentile := 0.0
+	if total > 0 {
+		percentile = float64(total-rank) / float64(total) * 100.0
+	}
+
+	jsonResponse(w, map[string]interface{}{
+		"status":     "ok",
+		"id":         result.ID,
+		"rank":       rank,
+		"total":      total,
+		"percentile": percentile,
+		"url":        fmt.Sprintf("https://llmuserbenchmark.com/r/%s", result.ID),
+	}, http.StatusCreated)
 }
 
 func handleLeaderboard(w http.ResponseWriter, r *http.Request) {
@@ -472,6 +539,93 @@ func handleFamilies(w http.ResponseWriter, r *http.Request) {
 	jsonResponse(w, families, http.StatusOK)
 }
 
+func handleResult(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		jsonResponse(w, map[string]string{"error": "method not allowed"}, http.StatusMethodNotAllowed)
+		return
+	}
+
+	// Extract ID from /api/result/{id}
+	parts := strings.Split(r.URL.Path, "/")
+	if len(parts) < 4 || parts[3] == "" {
+		jsonResponse(w, map[string]string{"error": "result id required"}, http.StatusBadRequest)
+		return
+	}
+	id := parts[3]
+
+	var d ResultDetail
+	err := db.QueryRow(`
+		SELECT id, submitted_at, model_name, model_family, model_params, quantization,
+			duration_tier, tasks_completed, avg_tokens_per_sec, avg_time_to_first_token_ms,
+			score_math, score_coding, score_reasoning, score_instruction, score_overall,
+			CASE WHEN share_system_info = 1 THEN hardware_chip ELSE NULL END,
+			CASE WHEN share_system_info = 1 THEN hardware_ram_gb ELSE NULL END,
+			CASE WHEN share_system_info = 1 THEN runtime ELSE NULL END
+		FROM results
+		WHERE id = ? AND share_results = 1
+	`, id).Scan(
+		&d.ID, &d.SubmittedAt, &d.ModelName, &d.ModelFamily, &d.ModelParams, &d.Quantization,
+		&d.DurationTier, &d.TasksCompleted, &d.AvgTokensPerSec, &d.AvgTTFTMs,
+		&d.ScoreMath, &d.ScoreCoding, &d.ScoreReasoning, &d.ScoreInstruction, &d.ScoreOverall,
+		&d.HardwareChip, &d.HardwareRAMGB, &d.Runtime,
+	)
+	if err != nil {
+		jsonResponse(w, map[string]string{"error": "result not found"}, http.StatusNotFound)
+		return
+	}
+
+	// Compute rank
+	_ = db.QueryRow(`
+		SELECT COUNT(*) + 1 FROM results
+		WHERE share_results = 1 AND score_overall > ?
+	`, d.ScoreOverall).Scan(&d.Rank)
+
+	total := 0
+	_ = db.QueryRow(`SELECT COUNT(*) FROM results WHERE share_results = 1`).Scan(&total)
+	if total > 0 {
+		d.Percentile = float64(total-d.Rank) / float64(total) * 100.0
+	}
+
+	jsonResponse(w, d, http.StatusOK)
+}
+
+func handleActivity(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		jsonResponse(w, map[string]string{"error": "method not allowed"}, http.StatusMethodNotAllowed)
+		return
+	}
+
+	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
+	if limit <= 0 || limit > 50 {
+		limit = 10
+	}
+
+	rows, err := db.Query(`
+		SELECT id, model_name, model_family, score_overall, avg_tokens_per_sec,
+			CASE WHEN share_system_info = 1 THEN hardware_chip ELSE NULL END,
+			duration_tier, submitted_at
+		FROM results
+		WHERE share_results = 1
+		ORDER BY submitted_at DESC
+		LIMIT ?
+	`, limit)
+	if err != nil {
+		jsonResponse(w, map[string]string{"error": "query failed"}, http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+
+	entries := []ActivityEntry{}
+	for rows.Next() {
+		var e ActivityEntry
+		if err := rows.Scan(&e.ID, &e.ModelName, &e.ModelFamily, &e.ScoreOverall,
+			&e.AvgTokensPerSec, &e.HardwareChip, &e.DurationTier, &e.SubmittedAt); err == nil {
+			entries = append(entries, e)
+		}
+	}
+	jsonResponse(w, entries, http.StatusOK)
+}
+
 func main() {
 	initDB()
 	defer db.Close()
@@ -486,6 +640,8 @@ func main() {
 	mux.HandleFunc("/api/leaderboard", corsMiddleware(handleLeaderboard))
 	mux.HandleFunc("/api/stats", corsMiddleware(handleStats))
 	mux.HandleFunc("/api/families", corsMiddleware(handleFamilies))
+	mux.HandleFunc("/api/result/", corsMiddleware(handleResult))
+	mux.HandleFunc("/api/activity", corsMiddleware(handleActivity))
 	mux.HandleFunc("/api/health", corsMiddleware(func(w http.ResponseWriter, _ *http.Request) {
 		jsonResponse(w, map[string]string{"status": "ok"}, http.StatusOK)
 	}))

@@ -190,6 +190,37 @@
         .hw-chip { font-size: 0.78rem; color: var(--text-3); }
         .empty-state { text-align: center; padding: 60px 20px; color: var(--text-2); }
 
+        /* Activity feed */
+        .activity-feed {
+            margin-top: 32px;
+            border: 1px solid var(--border); border-radius: 12px;
+            background: var(--bg-card); overflow: hidden;
+        }
+        .activity-header {
+            padding: 14px 20px; border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; gap: 8px;
+        }
+        .activity-header .pulse {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: var(--green); animation: pulse 2s infinite;
+        }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+        .activity-header span { font-size: 0.82rem; font-weight: 700; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.5px; }
+        .activity-list { max-height: 320px; overflow-y: auto; }
+        .activity-item {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 12px 20px; border-bottom: 1px solid rgba(42, 42, 58, 0.3);
+            transition: background 0.15s; cursor: pointer; text-decoration: none; color: inherit;
+        }
+        .activity-item:hover { background: var(--bg-table-hover); }
+        .activity-item:last-child { border-bottom: none; }
+        .activity-left { display: flex; flex-direction: column; gap: 2px; }
+        .activity-model { font-weight: 600; font-size: 0.88rem; }
+        .activity-hw { font-size: 0.75rem; color: var(--text-3); }
+        .activity-right { text-align: right; }
+        .activity-score { font-weight: 800; font-size: 1rem; }
+        .activity-time { font-size: 0.72rem; color: var(--text-3); }
+
         /* How it works */
         .steps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
         .step-card {
@@ -389,6 +420,16 @@
                     </tbody>
                 </table>
             </div>
+
+            <div class="activity-feed">
+                <div class="activity-header">
+                    <div class="pulse"></div>
+                    <span>Recent Activity</span>
+                </div>
+                <div class="activity-list" id="activity-list">
+                    <div style="padding: 20px; text-align: center; color: var(--text-3); font-size: 0.85rem;">Loading...</div>
+                </div>
+            </div>
         </div>
     </section>
 
@@ -423,7 +464,7 @@
         <div class="container">
             <div class="section-label">Get Started</div>
             <h2>Download the CLI Tool</h2>
-            <p class="section-desc">Available for macOS (Apple Silicon + Intel). Requires a local LLM server running.</p>
+            <p class="section-desc">Available for macOS and Linux. Requires a local LLM server running.</p>
 
             <div class="download-box">
                 <h3>Install on macOS</h3>
@@ -437,9 +478,15 @@
                     <span class="copy-icon">COPY</span>
                 </div>
                 <div class="install-or">or download directly</div>
-                <div class="dl-links">
-                    <a href="https://github.com/spqw/llmuserbenchmark.com/releases/latest/download/llm-bench-darwin-arm64" class="btn btn-ghost" style="font-size:0.85rem; padding: 8px 18px;">Apple Silicon (arm64)</a>
-                    <a href="https://github.com/spqw/llmuserbenchmark.com/releases/latest/download/llm-bench-darwin-amd64" class="btn btn-ghost" style="font-size:0.85rem; padding: 8px 18px;">Intel (amd64)</a>
+                <div class="dl-links" style="flex-direction: column; align-items: center; gap: 8px;">
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;">
+                        <a href="https://github.com/spqw/llmuserbenchmark.com/releases/latest/download/llm-bench-darwin-arm64" class="btn btn-ghost" style="font-size:0.85rem; padding: 8px 18px;">macOS Apple Silicon</a>
+                        <a href="https://github.com/spqw/llmuserbenchmark.com/releases/latest/download/llm-bench-darwin-amd64" class="btn btn-ghost" style="font-size:0.85rem; padding: 8px 18px;">macOS Intel</a>
+                    </div>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;">
+                        <a href="https://github.com/spqw/llmuserbenchmark.com/releases/latest/download/llm-bench-linux-amd64" class="btn btn-ghost" style="font-size:0.85rem; padding: 8px 18px;">Linux x86_64</a>
+                        <a href="https://github.com/spqw/llmuserbenchmark.com/releases/latest/download/llm-bench-linux-arm64" class="btn btn-ghost" style="font-size:0.85rem; padding: 8px 18px;">Linux arm64</a>
+                    </div>
                 </div>
                 <p style="margin-top: 20px; font-size: 0.82rem; color: var(--text-3);">
                     Then run: <code style="color: var(--green);">llm-bench --duration 5m</code>
@@ -772,12 +819,56 @@
             });
         }
 
+        // ── Time ago helper ──
+        function timeAgo(dateStr) {
+            const d = new Date(dateStr + (dateStr.endsWith('Z') ? '' : 'Z'));
+            const now = new Date();
+            const diffMs = now - d;
+            const mins = Math.floor(diffMs / 60000);
+            if (mins < 1) return 'just now';
+            if (mins < 60) return mins + 'm ago';
+            const hours = Math.floor(mins / 60);
+            if (hours < 24) return hours + 'h ago';
+            const days = Math.floor(hours / 24);
+            return days + 'd ago';
+        }
+
+        // ── Activity feed ──
+        async function loadActivity() {
+            try {
+                const res = await fetch(API_BASE + '/activity?limit=10');
+                const items = await res.json();
+                const list = document.getElementById('activity-list');
+                if (!items || items.length === 0) {
+                    list.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-3);font-size:0.85rem">No activity yet</div>';
+                    return;
+                }
+                list.innerHTML = items.map(item => {
+                    const hw = item.hardware_chip ? esc(item.hardware_chip) : '';
+                    const sc = getScoreClass(item.score_overall);
+                    return `<a class="activity-item" href="/r/${encodeURIComponent(item.id)}">
+                        <div class="activity-left">
+                            <span class="activity-model">${esc(item.model_name)}</span>
+                            <span class="activity-hw">${hw}${hw ? ' \u00b7 ' : ''}${esc(item.duration_tier)}</span>
+                        </div>
+                        <div class="activity-right">
+                            <div class="activity-score ${sc}">${item.score_overall.toFixed(1)}</div>
+                            <div class="activity-time">${timeAgo(item.submitted_at)}</div>
+                        </div>
+                    </a>`;
+                }).join('');
+            } catch (e) {
+                console.error('Failed to load activity:', e);
+            }
+        }
+
         // ── Init ──
         loadStats();
         loadFamilies();
         loadLeaderboard();
+        loadActivity();
         // Refresh every 60s
-        setInterval(() => { loadStats(); loadLeaderboard(); }, 60000);
+        setInterval(() => { loadStats(); loadLeaderboard(); loadActivity(); }, 60000);
     </script>
 </body>
 </html>

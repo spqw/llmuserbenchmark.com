@@ -5,21 +5,26 @@ REPO="spqw/llmuserbenchmark.com"
 BIN_BASENAME="llm-bench"
 INSTALL_DIR="/usr/local/bin"
 
-if [[ "$(uname -s)" != "Darwin" ]]; then
-  echo "This installer currently supports macOS only." >&2
-  exit 1
-fi
-
+os="$(uname -s)"
 arch="$(uname -m)"
-case "$arch" in
-  arm64)
-    asset="${BIN_BASENAME}-darwin-arm64"
+
+case "$os" in
+  Darwin)
+    case "$arch" in
+      arm64)  asset="${BIN_BASENAME}-darwin-arm64" ;;
+      x86_64) asset="${BIN_BASENAME}-darwin-amd64" ;;
+      *)      echo "Unsupported architecture: $arch" >&2; exit 1 ;;
+    esac
     ;;
-  x86_64)
-    asset="${BIN_BASENAME}-darwin-amd64"
+  Linux)
+    case "$arch" in
+      x86_64)  asset="${BIN_BASENAME}-linux-amd64" ;;
+      aarch64) asset="${BIN_BASENAME}-linux-arm64" ;;
+      *)       echo "Unsupported architecture: $arch" >&2; exit 1 ;;
+    esac
     ;;
   *)
-    echo "Unsupported architecture: $arch" >&2
+    echo "Unsupported OS: $os. Use macOS or Linux." >&2
     exit 1
     ;;
 esac

@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Benchmark Result — LLM User Benchmark</title>
+    <meta name="robots" content="index, follow">
+
+    <!-- Dynamic OG tags set by JS, fallback defaults -->
+    <meta property="og:title" content="LLM Benchmark Result" id="og-title">
+    <meta property="og:description" content="See how this local LLM scored on llmuserbenchmark.com" id="og-desc">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="" id="og-url">
+    <meta property="og:site_name" content="LLM User Benchmark">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="LLM Benchmark Result" id="tw-title">
+    <meta name="twitter:description" content="See how this local LLM scored" id="tw-desc">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg: #0b0b11; --bg-card: #13131b; --text: #f0f0f5; --text-2: #9a9ab0; --text-3: #6b6b80;
+            --accent: #f6851f; --accent-hover: #ff9a3e; --green: #34d399; --red: #f87171;
+            --blue: #60a5fa; --purple: #a78bfa; --border: #1e1e2e;
+        }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: var(--bg); color: var(--text);
+            line-height: 1.7; -webkit-font-smoothing: antialiased;
+            min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+            padding: 40px 20px;
+        }
+        code, .mono { font-family: 'JetBrains Mono', monospace; }
+
+        .result-container { max-width: 640px; width: 100%; }
+
+        .back-link {
+            color: var(--text-2); text-decoration: none; font-size: 0.85rem;
+            display: inline-flex; align-items: center; gap: 6px; margin-bottom: 24px;
+        }
+        .back-link:hover { color: var(--accent); }
+
+        .result-card {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 16px; overflow: hidden;
+        }
+
+        .card-header {
+            padding: 32px 32px 24px;
+            border-bottom: 1px solid var(--border);
+            text-align: center;
+        }
+        .card-header .model-name {
+            font-size: 1.5rem; font-weight: 800; margin-bottom: 4px;
+        }
+        .card-header .model-meta {
+            color: var(--text-2); font-size: 0.9rem;
+        }
+
+        .overall-score {
+            padding: 32px;
+            text-align: center;
+            border-bottom: 1px solid var(--border);
+        }
+        .score-big {
+            font-size: 4rem; font-weight: 900; line-height: 1;
+            margin-bottom: 8px;
+        }
+        .score-high { color: var(--green); }
+        .score-mid { color: var(--accent); }
+        .score-low { color: var(--red); }
+        .rank-line {
+            font-size: 1rem; color: var(--text-2); margin-top: 8px;
+        }
+        .rank-line strong { color: var(--accent); font-weight: 700; }
+        .percentile-bar {
+            width: 200px; height: 6px; background: var(--border); border-radius: 3px;
+            margin: 12px auto 0; overflow: hidden;
+        }
+        .percentile-fill {
+            height: 100%; background: var(--accent); border-radius: 3px;
+            transition: width 0.6s ease;
+        }
+
+        .score-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 0;
+        }
+        .score-cell {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border);
+            border-right: 1px solid var(--border);
+        }
+        .score-cell:nth-child(2n) { border-right: none; }
+        .score-cell:nth-last-child(-n+2) { border-bottom: none; }
+        .score-label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-3); margin-bottom: 4px; }
+        .score-value { font-size: 1.4rem; font-weight: 800; }
+
+        .speed-row {
+            display: grid; grid-template-columns: 1fr 1fr;
+            border-bottom: 1px solid var(--border);
+        }
+        .speed-cell {
+            padding: 20px 24px; text-align: center;
+        }
+        .speed-cell:first-child { border-right: 1px solid var(--border); }
+        .speed-num {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.3rem; font-weight: 700; color: var(--blue);
+        }
+        .speed-unit { font-size: 0.75rem; color: var(--text-3); margin-top: 2px; }
+
+        .meta-row {
+            padding: 20px 24px;
+            display: flex; flex-wrap: wrap; gap: 16px;
+            font-size: 0.85rem; color: var(--text-2);
+        }
+        .meta-item { display: flex; align-items: center; gap: 6px; }
+        .meta-icon { color: var(--text-3); font-size: 0.8rem; }
+
+        .share-section {
+            margin-top: 24px; text-align: center;
+        }
+        .share-section p {
+            color: var(--text-3); font-size: 0.82rem; margin-bottom: 12px;
+        }
+        .share-url {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 8px; padding: 12px 16px;
+            font-family: 'JetBrains Mono', monospace; font-size: 0.82rem;
+            color: var(--green); cursor: pointer;
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        }
+        .share-url:hover { border-color: var(--accent); }
+        .share-url .copy-btn {
+            color: var(--text-3); font-size: 0.72rem; font-weight: 600; flex-shrink: 0;
+        }
+
+        .cta-section {
+            margin-top: 32px; text-align: center;
+        }
+        .btn {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 12px 28px; border-radius: 8px;
+            font-weight: 600; font-size: 0.95rem;
+            text-decoration: none; cursor: pointer; border: none;
+            transition: all 0.2s;
+        }
+        .btn-primary { background: var(--accent); color: #fff; }
+        .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); }
+
+        .loading { text-align: center; padding: 80px 20px; color: var(--text-2); }
+        .error-state { text-align: center; padding: 80px 20px; }
+        .error-state h2 { color: var(--red); margin-bottom: 12px; }
+        .error-state p { color: var(--text-2); margin-bottom: 24px; }
+
+        @media (max-width: 480px) {
+            .score-big { font-size: 3rem; }
+            .card-header { padding: 24px 20px 20px; }
+            .score-cell, .speed-cell { padding: 16px; }
+            .meta-row { padding: 16px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="result-container">
+        <a href="/" class="back-link">&larr; Back to LLM User Benchmark</a>
+
+        <div id="loading" class="loading">Loading result...</div>
+        <div id="error" class="error-state" style="display:none">
+            <h2>Result Not Found</h2>
+            <p>This benchmark result doesn't exist or was kept private.</p>
+            <a href="/" class="btn btn-primary">View Leaderboard</a>
+        </div>
+        <div id="result" style="display:none">
+            <div class="result-card">
+                <div class="card-header">
+                    <div class="model-name" id="r-model"></div>
+                    <div class="model-meta" id="r-meta"></div>
+                </div>
+
+                <div class="overall-score">
+                    <div class="score-label">Overall Score</div>
+                    <div class="score-big" id="r-overall"></div>
+                    <div class="rank-line" id="r-rank"></div>
+                    <div class="percentile-bar"><div class="percentile-fill" id="r-pctbar"></div></div>
+                </div>
+
+                <div class="speed-row">
+                    <div class="speed-cell">
+                        <div class="speed-num" id="r-tps"></div>
+                        <div class="speed-unit">tokens/sec</div>
+                    </div>
+                    <div class="speed-cell">
+                        <div class="speed-num" id="r-ttft"></div>
+                        <div class="speed-unit">time to first token</div>
+                    </div>
+                </div>
+
+                <div class="score-grid">
+                    <div class="score-cell">
+                        <div class="score-label">Math</div>
+                        <div class="score-value" id="r-math"></div>
+                    </div>
+                    <div class="score-cell">
+                        <div class="score-label">Coding</div>
+                        <div class="score-value" id="r-coding"></div>
+                    </div>
+                    <div class="score-cell">
+                        <div class="score-label">Reasoning</div>
+                        <div class="score-value" id="r-reasoning"></div>
+                    </div>
+                    <div class="score-cell">
+                        <div class="score-label">Instruction</div>
+                        <div class="score-value" id="r-instruction"></div>
+                    </div>
+                </div>
+
+                <div class="meta-row" id="r-metarow"></div>
+            </div>
+
+            <div class="share-section">
+                <p>Share this result</p>
+                <div class="share-url" onclick="copyURL()">
+                    <span id="share-url-text"></span>
+                    <span class="copy-btn" id="copy-label">COPY</span>
+                </div>
+            </div>
+
+            <div class="cta-section">
+                <a href="/#download" class="btn btn-primary">Run Your Own Benchmark</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const resultId = window.location.pathname.split('/').filter(Boolean).pop();
+
+        function scoreClass(s) {
+            if (s >= 75) return 'score-high';
+            if (s >= 50) return 'score-mid';
+            return 'score-low';
+        }
+
+        function esc(s) {
+            const d = document.createElement('div');
+            d.textContent = s || '';
+            return d.innerHTML;
+        }
+
+        function timeAgo(dateStr) {
+            const d = new Date(dateStr + 'Z');
+            const now = new Date();
+            const diffMs = now - d;
+            const mins = Math.floor(diffMs / 60000);
+            if (mins < 60) return mins + 'm ago';
+            const hours = Math.floor(mins / 60);
+            if (hours < 24) return hours + 'h ago';
+            const days = Math.floor(hours / 24);
+            return days + 'd ago';
+        }
+
+        async function loadResult() {
+            try {
+                const res = await fetch('/api/result/' + encodeURIComponent(resultId));
+                if (!res.ok) throw new Error('not found');
+                const d = await res.json();
+
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('result').style.display = 'block';
+
+                document.getElementById('r-model').textContent = d.model_name;
+                const meta = [d.model_params, d.quantization, d.duration_tier + ' benchmark'].filter(Boolean).join(' \u00b7 ');
+                document.getElementById('r-meta').textContent = meta;
+
+                const overall = d.score_overall.toFixed(1);
+                document.getElementById('r-overall').textContent = overall;
+                document.getElementById('r-overall').className = 'score-big ' + scoreClass(d.score_overall);
+
+                document.getElementById('r-rank').innerHTML =
+                    'Ranked <strong>#' + d.rank + '</strong> \u00b7 Top ' + Math.max(0, d.percentile).toFixed(0) + '% of all submissions';
+                document.getElementById('r-pctbar').style.width = Math.max(0, d.percentile) + '%';
+
+                document.getElementById('r-tps').textContent = d.avg_tokens_per_sec.toFixed(1);
+                document.getElementById('r-ttft').textContent = d.avg_ttft_ms.toFixed(0) + 'ms';
+
+                const setScore = (id, val) => {
+                    const el = document.getElementById(id);
+                    el.textContent = val.toFixed(1);
+                    el.className = 'score-value ' + scoreClass(val);
+                };
+                setScore('r-math', d.score_math);
+                setScore('r-coding', d.score_coding);
+                setScore('r-reasoning', d.score_reasoning);
+                setScore('r-instruction', d.score_instruction);
+
+                // Meta row
+                const metaRow = document.getElementById('r-metarow');
+                const items = [];
+                if (d.hardware_chip) items.push(d.hardware_chip);
+                if (d.hardware_ram_gb) items.push(d.hardware_ram_gb + ' GB RAM');
+                if (d.runtime) items.push(d.runtime);
+                items.push(d.tasks_completed + ' tasks');
+                items.push(timeAgo(d.submitted_at));
+                metaRow.innerHTML = items.map(i => '<span class="meta-item">' + esc(i) + '</span>').join('');
+
+                // Share URL
+                const url = window.location.href;
+                document.getElementById('share-url-text').textContent = url;
+
+                // Update page title and OG tags
+                document.title = d.model_name + ' scored ' + overall + ' — LLM User Benchmark';
+                document.getElementById('og-title').content = d.model_name + ' scored ' + overall + ' on LLM User Benchmark';
+                document.getElementById('og-desc').content = d.avg_tokens_per_sec.toFixed(1) + ' tok/s' +
+                    (d.hardware_chip ? ' on ' + d.hardware_chip : '') +
+                    ' — Math: ' + d.score_math.toFixed(0) + ', Code: ' + d.score_coding.toFixed(0) +
+                    ', Reasoning: ' + d.score_reasoning.toFixed(0);
+                document.getElementById('og-url').content = url;
+                document.getElementById('tw-title').content = document.getElementById('og-title').content;
+                document.getElementById('tw-desc').content = document.getElementById('og-desc').content;
+
+            } catch (e) {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('error').style.display = 'block';
+            }
+        }
+
+        function copyURL() {
+            navigator.clipboard.writeText(window.location.href).then(() => {
+                const label = document.getElementById('copy-label');
+                label.textContent = 'COPIED!';
+                label.style.color = 'var(--green)';
+                setTimeout(() => { label.textContent = 'COPY'; label.style.color = ''; }, 2000);
+            });
+        }
+
+        loadResult();
+    </script>
+</body>
+</html>

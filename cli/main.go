@@ -193,14 +193,17 @@ func main() {
 	}
 
 	if shareResults {
-		err := uploadResults(result, modelFamily, modelParams, quantization,
+		ur, err := uploadResults(result, modelFamily, modelParams, quantization,
 			chip, ramGB, string(serverType), shareSystem)
 		if err != nil {
 			fmt.Printf("  Upload failed: %v\n", err)
 			fmt.Println("  Results were not uploaded. You can try again later.")
 		} else {
-			fmt.Println("  Results uploaded! View the leaderboard at:")
-			fmt.Println("  https://llmuserbenchmark.com/#leaderboard")
+			fmt.Println()
+			fmt.Printf("  Ranked #%d out of %d (top %.0f%%)\n", ur.Rank, ur.Total, ur.Percentile)
+			fmt.Println()
+			fmt.Println("  Share your result:")
+			fmt.Printf("  %s\n", ur.URL)
 		}
 	} else {
 		fmt.Println("  Results kept private.")
@@ -245,29 +248,69 @@ func parseModelName(name string) (family, params, quant string) {
 }
 
 func getSystemInfo() (chip string, ramGB int) {
-	if runtime.GOOS != "darwin" {
-		return "", 0
-	}
-
-	// Get chip info
-	out, err := exec.Command("sysctl", "-n", "machdep.cpu.brand_string").Output()
-	if err == nil {
-		chip = strings.TrimSpace(string(out))
-	}
-
-	// Get RAM
-	out, err = exec.Command("sysctl", "-n", "hw.memsize").Output()
-	if err == nil {
-		memBytes, _ := strconv.ParseInt(strings.TrimSpace(string(out)), 10, 64)
-		if memBytes > 0 {
-			ramGB = int(memBytes / (1024 * 1024 * 1024))
+	switch runtime.GOOS {
+	case "darwin":
+		out, err := exec.Command("sysctl", "-n", "machdep.cpu.brand_string").Output()
+		if err == nil {
+			chip = strings.TrimSpace(string(out))
+		}
+		out, err = exec.Command("sysctl", "-n", "hw.memsize").Output()
+		if err == nil {
+			memBytes, _ := strconv.ParseInt(strings.TrimSpace(string(out)), 10, 64)
+			if memBytes > 0 {
+				ramGB = int(memBytes / (1024 * 1024 * 1024))
+			}
+		}
+	case "linux":
+		cpuInfo, err := os.ReadFile("/proc/cpuinfo")
+		if err == nil {
+			for _, line := range strings.Split(string(cpuInfo), "\n") {
+				if strings.HasPrefix(line, "model name") {
+					parts := strings.SplitN(line, ":", 2)
+					if len(parts) == 2 {
+						chip = strings.TrimSpace(parts[1])
+						break
+					}
+				}
+			}
+		}
+		memInfo, err := os.ReadFile("/proc/meminfo")
+		if err == nil {
+			for _, line := range strings.Split(string(memInfo), "\n") {
+				if strings.HasPrefix(line, "MemTotal:") {
+					fields := strings.Fields(line)
+					if len(fields) >= 2 {
+						kb, _ := strconv.ParseInt(fields[1], 10, 64)
+						if kb > 0 {
+							ramGB = int(kb / (1024 * 1024))
+						}
+					}
+					break
+				}
+			}
+		}
+		// Check for NVIDIA GPU
+		nv, err := exec.Command("nvidia-smi", "--query-gpu=name", "--format=csv,noheader,nounits").Output()
+		if err == nil {
+			gpuName := strings.TrimSpace(string(nv))
+			if gpuName != "" {
+				chip = gpuName
+			}
 		}
 	}
-
 	return
 }
 
-func uploadResults(result *bench.RunResult, family, params, quant, chip string, ramGB int, rt string, shareSystem bool) error {
+type uploadResponse struct {
+	Status     string  `json:"status"`
+	ID         string  `json:"id"`
+	Rank       int     `json:"rank"`
+	Total      int     `json:"total"`
+	Percentile float64 `json:"percentile"`
+	URL        string  `json:"url"`
+}
+
+func uploadResults(result *bench.RunResult, family, params, quant, chip string, ramGB int, rt string, shareSystem bool) (*uploadResponse, error) {
 	id := uuid.New().String()
 
 	payload := map[string]interface{}{
@@ -302,12 +345,17 @@ func uploadResults(result *bench.RunResult, family, params, quant, chip string, 
 	body, _ := json.Marshal(payload)
 	resp, err := http.Post(apiBaseURL+"/api/submit", "application/json", bytes.NewReader(body))
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != 201 {
-		return fmt.Errorf("server returned %d", resp.StatusCode)
+		return nil, fmt.Errorf("server returned %d", resp.StatusCode)
 	}
-	return nil
+
+	var ur uploadResponse
+	if err := json.NewDecoder(resp.Body).Decode(&ur); err != nil {
+		return nil, err
+	}
+	return &ur, nil
 }
